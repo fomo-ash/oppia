@@ -684,7 +684,7 @@ export class LoggedInUser extends BaseUser {
   ): Promise<void> {
     await this.expectElementToBeVisible(sidebarSelector);
 
-    await this.isElementVisible(sidebarSelectorPic, true);
+    await this.expectElementToBeVisible(sidebarSelectorPic);
     const buttonTexts = await this.page.$$eval(
       `${sidebarSelector} .oppia-learner-dash-sidebar_btn`,
       els => els.map(el => el.textContent?.trim() || '')
@@ -923,9 +923,8 @@ export class LoggedInUser extends BaseUser {
   async navigateToClassroomFromLearnerDashboard(
     classroom: string
   ): Promise<void> {
-    await this.isElementVisible(
-      classroomButtonOnRedesignedLearnerDashboard,
-      true
+    await this.expectElementToBeVisible(
+      classroomButtonOnRedesignedLearnerDashboard
     );
     let targetHref = '';
     const allClassroomButtonElements = await this.page.$$(
