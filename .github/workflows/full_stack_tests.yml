@@ -28,6 +28,7 @@ jobs:
   setup_merge_sha:
     name: Capture develop SHA
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     if: ${{ github.event.action != 'closed' && github.event.action != 'destroyed' }}
     outputs:
       develop_sha: ${{ steps.get_sha.outputs.sha }}
@@ -41,6 +42,7 @@ jobs:
     name: Verify all acceptance tests are included
     needs: setup_merge_sha
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
     if: ${{ ! (
         (github.event_name == 'merge_group' && github.event.action == 'destroyed')
@@ -50,6 +52,7 @@ jobs:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
       - name: Merge develop and set up dependencies
+        timeout-minutes: 15
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
@@ -65,6 +68,7 @@ jobs:
     name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel suite selection' || 'Compute which tests to run' }}
     needs: setup_merge_sha
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
     if: ${{ ! (
         (github.event_name == 'merge_group' && github.event.action == 'destroyed')
@@ -80,6 +84,7 @@ jobs:
           # check_ci_test_suites_to_run script below.
           fetch-depth: 0
       - name: Merge develop and set up dependencies
+        timeout-minutes: 15
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
@@ -108,20 +113,24 @@ jobs:
     name: Build the app, and store build files as an artifact
     needs: [check_test_suites_to_run, setup_merge_sha]
     runs-on: ubuntu-22.04
+    timeout-minutes: 40
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0 ||
             fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
       - name: Merge develop and set up dependencies
+        timeout-minutes: 15
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
+        timeout-minutes: 20
         uses: ./.github/actions/generate-build-files
   acceptance_test:
     needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
+    timeout-minutes: 180
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     strategy:
       # Fast fail only if it's a merge queue.
@@ -133,10 +142,12 @@ jobs:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
       - name: Merge develop and set up dependencies
+        timeout-minutes: 15
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
+        timeout-minutes: 10
         uses: ./.github/actions/generate-build-files
 
       - name: Generate modified suite name for artifacts
@@ -225,6 +236,7 @@ jobs:
   lighthouse_test:
     needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
+    timeout-minutes: 90
     if: ${{
         fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0
       }}
@@ -237,12 +249,15 @@ jobs:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
       - name: Merge develop and set up dependencies
+        timeout-minutes: 15
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
+        timeout-minutes: 10
         uses: ./.github/actions/generate-build-files
       - name: Install Chrome
+        timeout-minutes: 10
         uses: ./.github/actions/install-chrome
       - name: Generate modified suite name for artifacts
         id: generate_suite_name_for_artifacts
@@ -306,6 +321,7 @@ jobs:
     name: Trigger build and deploy
     needs: [check_workflow_statuses]
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     # Only broadcast this for commits to develop branch in the oppia/oppia repo.
     # Further checks to ensure that the relevant commit can be deployed (e.g.
     # the commit is not an older commit than the latest deployed commit) are
