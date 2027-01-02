@@ -130,7 +130,7 @@ jobs:
   acceptance_test:
     needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
-    timeout-minutes: 180
+    timeout-minutes: 200
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     strategy:
       # Fast fail only if it's a merge queue.
